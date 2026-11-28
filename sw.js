@@ -1,5 +1,5 @@
 // Guarda la pantalla en el celular para que abra aunque no haya señal.
-var CACHE = 'fichada-v2';
+var CACHE = 'fichada-v3';
 var ARCHIVOS = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icono.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ARCHIVOS); }).then(function () { return self.skipWaiting(); }));
