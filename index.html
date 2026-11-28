@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4e79">
+<meta name="format-detection" content="telephone=no">
+<title>Fichada QR</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono.svg">
+<script src="config.js"></script>
+<style>
+  /* ============================================================
+     FICHADA QR · mismo formato visual que la app de Presentismo Los Soles (v5.7)
+     Mobile first. Paleta: azul #1f4e79 / #2e75b6, sol #f2a900, verde #2e7d32, rojo #c62828.
+     ============================================================ */
+  :root {
+    --azul:#1f4e79; --azul2:#2e75b6; --azul-claro:#e8f1fb; --verde:#2e7d32; --rojo:#c62828; --ambar:#b26a00; --sol:#f2a900;
+    --fondo:#dfe9f7; --clay:#e9f0fb; --hundido:#e3ebf7; --texto:#1d2733; --suave:#5b6f8a; --campo:#9db4cf;
+    --radio:28px; --toque:48px; --pad:14px;
+    --sombra:0 2px 6px rgba(31,78,121,.18); --sombra-chica:0 1px 3px rgba(31,78,121,.25);
+    color-scheme: light;
+  }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+  body {
+    margin:0; min-height:100vh; min-height:100dvh; background:var(--fondo); color:var(--texto);
+    font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif; font-size:16px; line-height:1.4;
+    overflow-x:hidden; -webkit-tap-highlight-color:transparent;
+  }
+  button, input { font:inherit; color:inherit; touch-action:manipulation; }
+  .oculto { display:none !important; }
+
+  /* ---------- Encabezado ---------- */
+  header { background:var(--fondo); position:sticky; top:0; z-index:20; padding:8px var(--pad) 6px; padding-top:max(8px, env(safe-area-inset-top)); }
+  .marca { max-width:560px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:10px;
+           background:var(--clay); border-radius:26px; padding:8px 14px; box-shadow:var(--sombra); }
+  .logo { display:flex; align-items:center; gap:8px; min-width:0; }
+  .logo svg { flex:0 0 auto; width:auto; height:40px; }
+  .logo .txt { min-width:0; }
+  .logo .txt b { display:block; color:var(--azul); font-size:14px; font-weight:900; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .logo .txt span { display:block; color:var(--suave); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .etiqueta { flex:0 0 auto; font-size:12px; font-weight:800; color:var(--azul2); background:var(--fondo); border-radius:20px; padding:6px 10px; box-shadow:var(--sombra-chica); white-space:nowrap; }
+
+  /* ---------- Contenedor y tarjetas ---------- */
+  .wrap { width:100%; max-width:560px; margin:0 auto; padding:var(--pad); padding-bottom:calc(var(--pad) + env(safe-area-inset-bottom)); }
+  .card { background:var(--clay); border-radius:var(--radio); padding:18px; margin-bottom:var(--pad); box-shadow:var(--sombra); min-width:0; }
+  .card h2 { font-size:19px; font-weight:900; margin:0 0 4px; color:var(--azul); }
+  .ayuda { margin:4px 0 0; font-size:14px; color:var(--suave); }
+  .seccion { margin:0 0 6px; font-size:12px; font-weight:900; letter-spacing:.06em; color:var(--azul2); text-transform:uppercase; }
+
+  /* Servicio + reloj */
+  .servicio { display:flex; align-items:center; gap:12px; }
+  .servicio .ico { flex:0 0 auto; width:46px; height:46px; border-radius:50%; background:var(--fondo); display:flex; align-items:center; justify-content:center; box-shadow:var(--sombra-chica); font-size:22px; }
+  .servicio .nom { min-width:0; }
+  .servicio .nom b { display:block; font-size:18px; font-weight:900; color:var(--azul); overflow-wrap:anywhere; }
+  .servicio .nom span { display:block; font-size:14px; color:var(--suave); overflow-wrap:anywhere; }
+  .reloj { margin-top:14px; padding:12px; border-radius:22px; background:var(--hundido); text-align:center; }
+  .reloj .hora { font-size:44px; font-weight:900; color:var(--azul); line-height:1; font-variant-numeric:tabular-nums; letter-spacing:.02em; }
+  .reloj .fecha { font-size:14px; color:var(--suave); margin-top:4px; }
+
+  /* ---------- Campos ---------- */
+  label { display:block; font-weight:800; font-size:14px; margin:14px 0 6px; color:#2b4766; }
+  label .ob { color:var(--rojo); font-weight:700; }
+  input[type=text], input[type=tel] {
+    width:100%; min-height:56px; padding:12px 16px; font-size:24px; font-weight:900; letter-spacing:.08em; text-align:center;
+    border:2px solid var(--campo); border-radius:22px; background:#fff; color:var(--azul); -webkit-appearance:none; appearance:none;
+  }
+  input:focus { border-color:var(--azul); outline:3px solid rgba(46,117,182,.35); }
+  input.mal { border-color:var(--rojo); background:#fff7f7; }
+  input::placeholder { color:#9aabc0; font-weight:700; letter-spacing:0; font-size:17px; }
+
+  /* ---------- Botones ---------- */
+  .btn {
+    display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:58px; padding:12px 16px;
+    font-size:17px; font-weight:900; letter-spacing:.4px; border:0; border-radius:30px; color:#fff; cursor:pointer; margin-top:14px;
+    background:linear-gradient(145deg,#2e75b6,#1f4e79); box-shadow:0 2px 6px rgba(31,78,121,.30); text-shadow:0 2px 3px rgba(0,0,0,.22);
+  }
+  .btn:active:not(:disabled) { transform:translateY(2px) scale(.98); filter:brightness(.9); }
+  .btn:disabled, .btn.ok:disabled { background:#cdd9ea; color:#8497b1; text-shadow:none; box-shadow:none; cursor:not-allowed; }
+  .btn.ok { background:linear-gradient(145deg,#2e7d32,#1b5e20); }
+  .btn.sec { background:var(--clay); color:var(--azul); text-shadow:none; box-shadow:var(--sombra); }
+
+  /* Chips (motivo de la coordinadora) */
+  .chips { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; margin-top:8px; }
+  .chips button { min-height:var(--toque); padding:8px; border:0; border-radius:24px; background:var(--clay); font-size:15px; font-weight:800; color:#5b6f8a; cursor:pointer; box-shadow:var(--sombra-chica); }
+  .chips button.sel { background:linear-gradient(145deg,#f7bd2e,#f2a900); color:var(--texto); }
+  .quien { margin-top:10px; padding:12px 14px; background:var(--clay); border-radius:22px; box-shadow:var(--sombra); font-weight:800; color:var(--azul); overflow-wrap:anywhere; }
+
+  /* ---------- Resultado ---------- */
+  .difBox { margin-top:4px; padding:18px 16px; border-radius:26px; display:flex; align-items:center; gap:14px; box-shadow:var(--sombra); overflow-wrap:anywhere; }
+  .difBox .val { flex:0 0 auto; width:64px; height:64px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:34px; font-weight:900; background:#fff; }
+  .difBox .det { min-width:0; font-size:15px; }
+  .difBox .det .tipo { display:block; font-size:13px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; }
+  .difBox .det .grande { display:block; font-size:38px; font-weight:900; line-height:1.05; font-variant-numeric:tabular-nums; }
+  .difBox .det .nombre { display:block; font-size:17px; font-weight:800; margin-top:2px; color:var(--texto); }
+  .difBox.ok { background:#e1f3e4; color:var(--verde); }
+  .difBox.ok .val { color:var(--verde); }
+  .difBox.mal { background:#ffe3df; color:var(--rojo); }
+  .difBox.mal .val { color:var(--rojo); }
+  .difBox.ambar { background:#fff0cf; color:var(--ambar); }
+  .difBox.ambar .val { color:var(--ambar); }
+  .msg { padding:12px 14px; border-radius:22px; margin-top:12px; font-size:15px; overflow-wrap:anywhere; }
+  .msg.ok { background:#e1f3e4; color:var(--verde); font-weight:700; }
+  .msg.aviso { background:#fff0cf; color:#7a4a00; font-weight:600; }
+  .msg.error { background:#ffe3df; color:var(--rojo); font-weight:700; }
+  .msg.neutro { background:var(--hundido); color:var(--suave); }
+  .cuenta { text-align:center; font-size:14px; color:var(--suave); margin-top:10px; }
+
+  .cargando { text-align:center; padding:60px 0; color:var(--suave); }
+  .spinner { width:36px; height:36px; border:4px solid #cdd9ea; border-top-color:var(--azul2); border-radius:50%; margin:0 auto 12px; animation:gira .9s linear infinite; }
+  @keyframes gira { to { transform:rotate(360deg); } }
+  .pie { text-align:center; font-size:12px; color:var(--suave); margin:6px 0 0; }
+
+  /* Barra de vista previa (solo fuera de Apps Script) */
+  .demo { max-width:560px; margin:0 auto 4px; padding:10px 14px; border-radius:22px; background:#fff0cf; color:#5c3d00; font-size:13px; }
+  .demo b { display:block; margin-bottom:6px; }
+  .demo .fila { display:flex; flex-wrap:wrap; gap:6px; }
+  .demo button { border:0; border-radius:16px; padding:7px 10px; background:#fff; color:var(--azul); font-weight:800; font-size:13px; cursor:pointer; box-shadow:var(--sombra-chica); }
+  .demo button.sel { background:var(--azul2); color:#fff; }
+
+  /* ---------- Modo supervisor ---------- */
+  .usuario { display:flex; align-items:center; gap:8px; min-width:0; flex:0 1 auto; }
+  .usuario b { font-size:12px; color:var(--texto); max-width:34vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .salir { min-height:36px; padding:0 12px; border:0; border-radius:20px; background:var(--fondo); color:var(--azul2); font-size:13px; font-weight:800; cursor:pointer; box-shadow:var(--sombra-chica); flex:0 0 auto; }
+  .elegido { min-height:var(--toque); padding:10px 12px 10px 16px; background:#fff; border:2px solid var(--campo); border-radius:22px; font-weight:800; color:var(--azul);
+             display:flex; justify-content:space-between; gap:10px; align-items:center; }
+  .elegido span { min-width:0; overflow-wrap:anywhere; }
+  .elegido small { display:block; font-weight:600; color:var(--suave); font-size:13px; }
+  .elegido button { flex:0 0 auto; min-height:40px; padding:0 12px; background:var(--clay); border:0; border-radius:16px; color:var(--azul2); font-size:14px; font-weight:800; cursor:pointer; box-shadow:var(--sombra-chica); }
+  .lista { border:2px solid var(--campo); border-radius:22px; background:#fff; margin-top:6px; overflow:hidden; }
+  .lista button { display:block; width:100%; min-height:var(--toque); text-align:left; padding:12px 16px; border:0; border-bottom:1px solid #eef1f5; background:#fff; font-size:15px; font-weight:700; color:var(--azul); cursor:pointer; }
+  .lista button:last-child { border-bottom:0; }
+  .lista button small { color:var(--suave); font-weight:600; }
+  .turnos { display:grid; grid-template-columns:repeat(auto-fit, minmax(96px, 1fr)); gap:8px; }
+  .turnos button { min-height:var(--toque); padding:8px 6px; border:0; border-radius:24px; background:var(--clay); font-size:14px; font-weight:800; color:#5b6f8a; cursor:pointer; box-shadow:var(--sombra-chica); line-height:1.15; }
+  .turnos button small { display:block; font-size:11px; font-weight:700; opacity:.85; }
+  .turnos button.sel { background:linear-gradient(145deg,#f7bd2e,#f2a900); color:var(--texto); }
+  .kpis { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; margin-top:12px; }
+  .kpi { background:var(--hundido); border-radius:20px; padding:10px 4px; text-align:center; min-width:0; }
+  .kpi b { display:block; font-size:24px; font-weight:900; color:var(--azul); line-height:1.1; }
+  .kpi span { font-size:12px; color:var(--suave); font-weight:700; }
+  .kpi.alerta b { color:var(--ambar); }
+  .personas { display:flex; flex-direction:column; gap:10px; margin-top:10px; }
+  .persona { background:#fff; border-radius:22px; box-shadow:var(--sombra-chica); border:2px solid transparent; overflow:hidden; }
+  .persona.cambiada { border-color:var(--sol); }
+  .persona .cab { display:flex; align-items:center; gap:10px; width:100%; padding:12px 12px 12px 16px; background:none; border:0; text-align:left; cursor:pointer; min-height:60px; }
+  .persona .cab .info { flex:1; min-width:0; }
+  .persona .cab .info b { display:block; font-size:16px; font-weight:800; color:var(--texto); overflow-wrap:anywhere; }
+  .persona .cab .info span { display:block; font-size:13px; color:var(--suave); overflow-wrap:anywhere; }
+  .persona .cab .info .qr { color:var(--verde); font-weight:700; }
+  .persona .cab .info .tarde { color:var(--ambar); font-weight:700; }
+  .cod { flex:0 0 auto; min-width:48px; height:40px; padding:0 8px; border-radius:20px; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; background:var(--hundido); color:var(--suave); }
+  .cod.P { background:#e1f3e4; color:var(--verde); } .cod.A { background:#ffe3df; color:var(--rojo); } .cod.F { background:#e8f1fb; color:var(--azul2); }
+  .cod.otra { background:#fff0cf; color:#7a4a00; } .cod.vacio { background:var(--hundido); color:#8a9bb3; }
+  .persona .det { padding:0 12px 14px; }
+  .persona .det .chips { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .persona .det .chips button { min-height:44px; font-size:14px; text-align:left; padding:8px 12px; }
+  .persona .det .chips button b { display:inline-block; min-width:34px; }
+  .persona .det input { min-height:44px; font-size:15px; font-weight:600; letter-spacing:0; text-align:left; padding:10px 14px; }
+  .persona .det label { margin-top:10px; }
+  .acciones { position:sticky; bottom:0; z-index:10; margin:0 calc(-1 * var(--pad)); padding:10px var(--pad) calc(10px + env(safe-area-inset-bottom));
+              background:linear-gradient(0deg, var(--fondo) 70%, rgba(223,233,247,0)); }
+  .acciones .btn { margin-top:0; }
+  .link { display:block; width:100%; margin-top:12px; padding:10px; background:none; border:0; color:var(--azul2); font-size:15px; font-weight:700; text-decoration:underline; cursor:pointer; min-height:var(--toque); }
+  .vacia { text-align:center; padding:18px 10px; color:var(--suave); font-size:15px; }
+
+  @media (max-width:400px) {
+    :root { --pad:12px; }
+    .usuario b { display:none; }
+    .logo .txt span { display:none; }
+    .reloj .hora { font-size:40px; }
+    .difBox .det .grande { font-size:34px; }
+  }
+.exc{border:1px solid #e3e8ef;border-radius:12px;padding:10px 12px;margin-top:8px}
+.exc .q{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.exc .q b{font-size:15px}.exc .q span{font-size:13px;color:#5b6b7f}
+.exc .h{font-weight:700;color:#b45309;white-space:nowrap}
+.exc .ops{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.exc .ops button{flex:1 1 30%;min-height:40px;border-radius:10px;border:1px solid #cfd8e3;background:#fff;font:inherit;font-size:13px;cursor:pointer}
+.exc .ops button:disabled{opacity:.5}
+.masTag{color:#b45309;font-weight:600}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="marca">
+    <div class="logo">
+      <svg viewBox="0 0 80 40" aria-hidden="true">
+        <defs><g id="sun"><circle cx="0" cy="0" r="7" fill="#f2a900"/><g stroke="#f2a900" stroke-width="2.6" stroke-linecap="round"><line x1="0" y1="-17" x2="0" y2="-11"/><line x1="0" y1="17" x2="0" y2="11"/><line x1="-17" y1="0" x2="-11" y2="0"/><line x1="17" y1="0" x2="11" y2="0"/><line x1="-12" y1="-12" x2="-8" y2="-8"/><line x1="12" y1="12" x2="8" y2="8"/><line x1="-12" y1="12" x2="-8" y2="8"/><line x1="12" y1="-12" x2="8" y2="-8"/></g></g></defs>
+        <use href="#sun" x="20" y="20"/><use href="#sun" x="58" y="20"/>
+      </svg>
+      <div class="txt"><b id="hdrMarca">Los Soles Internacional S.A.</b><span id="hdrSub">Limpieza Integral y Mantenimiento</span></div>
+    </div>
+    <span class="etiqueta" id="hdrEtiqueta">Fichada</span>
+    <div class="usuario oculto" id="usuarioBox"><b id="hdrSup"></b><button id="btnSalir" class="salir" type="button">Salir</button></div>
+  </div>
+</header>
+
+<div id="demoBar" class="demo oculto" style="margin-top:8px">
+  <b>Vista previa · datos de prueba (no escribe en ninguna planilla)</b>
+  <div class="fila" style="margin-bottom:6px">
+    <button type="button" data-modo="fichada" class="sel">Pantalla de fichada (QR)</button>
+    <button type="button" data-modo="supervisor">Pantalla del supervisor</button>
+  </div>
+  <div class="fila" id="demoFichada">
+    <button type="button" data-demo="propio" class="sel">Mi celular</button>
+    <button type="button" data-demo="coord">Celular de la coordinadora</button>
+    <button type="button" data-demo="otro">Celular de otra persona</button>
+    <button type="button" data-demo="qr">QR inválido</button>
+  </div>
+  <div id="demoSupTxt" class="oculto" style="margin-top:2px">Ingresá con el legajo <b style="display:inline">1007</b> y código <b style="display:inline">4821</b> (coordinadora) o <b style="display:inline">1009</b> y código <b style="display:inline">7310</b> (supervisora de 2 servicios).</div>
+  <div id="demoFichadaTxt" style="margin-top:6px">Probá con legajo <b style="display:inline">1001</b> (María López), <b style="display:inline">1005</b>, el DNI <b style="display:inline">30111222</b> o <b style="display:inline">1004</b> (de licencia).</div>
+</div>
+
+<div class="wrap">
+
+  <div id="vCargando" class="cargando"><div class="spinner"></div>Cargando…</div>
+
+  <!-- ============ QR NO VÁLIDO ============ -->
+  <div id="vQrMalo" class="oculto">
+    <div class="card">
+      <div class="difBox mal"><div class="val">✖</div>
+        <div class="det"><span class="tipo">QR no válido</span><span class="nombre">Este código no corresponde a un servicio activo.</span></div></div>
+      <div class="msg neutro">Avisá a tu coordinadora para que revise el QR del servicio. No se registró ninguna fichada.</div>
+    </div>
+  </div>
+
+  <!-- ============ FICHAR ============ -->
+  <div id="vFichar" class="oculto">
+    <div class="card">
+      <div class="seccion">Estás en</div>
+      <div class="servicio">
+        <div class="ico" aria-hidden="true">📍</div>
+        <div class="nom"><b id="servNombre">—</b><span id="servDir"></span></div>
+      </div>
+      <div class="reloj" aria-live="off">
+        <div class="hora" id="reloj">--:--</div>
+        <div class="fecha" id="relojFecha"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Registrar fichada</h2>
+      <p class="ayuda">El sistema decide solo si es tu entrada o tu salida.</p>
+      <label for="dato">Tu DNI o legajo <span class="ob">*</span></label>
+      <input id="dato" type="tel" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Sin puntos ni espacios">
+      <button id="btnFichar" class="btn" type="button" disabled>Fichar</button>
+      <div id="msgFichar" class="msg error oculto" role="alert"></div>
+      <div id="pendBox" class="msg aviso oculto" role="status"></div>
+    </div>
+    <p class="pie">La hora que vale es la del sistema, no la de tu celular. Sin señal, la fichada queda guardada y se envía sola cuando vuelve internet.</p>
+    <button id="btnIrSup" class="link" type="button">Soy supervisor o coordinadora</button>
+  </div>
+
+  <!-- ============ SUPERVISOR · INGRESO ============ -->
+  <div id="vSupLogin" class="oculto">
+    <div class="card">
+      <h2>Ingreso de supervisión</h2>
+      <p class="ayuda">Para supervisores y coordinadoras. Entrás con tu DNI o legajo y tu código de supervisión (te lo da RRHH).</p>
+      <label for="supDato">Tu DNI o legajo <span class="ob">*</span></label>
+      <input id="supDato" type="text" inputmode="text" autocapitalize="characters" autocomplete="username" maxlength="12" placeholder="Sin puntos ni espacios">
+      <label for="supCodigo">Código de supervisión <span class="ob">*</span></label>
+      <input id="supCodigo" type="password" autocomplete="current-password" maxlength="20" placeholder="Tu código">
+      <button id="btnSupIngresar" class="btn" type="button" disabled>Ingresar</button>
+      <div id="msgSup" class="msg error oculto" role="alert"></div>
+    </div>
+  </div>
+
+  <!-- ============ SUPERVISOR · NOVEDADES ============ -->
+  <div id="vSup" class="oculto">
+    <div class="card">
+      <h2>Novedades del personal</h2>
+      <p class="ayuda" id="supRolTxt"></p>
+      <label>Cliente / Servicio <span class="ob">*</span></label>
+      <div class="elegido" id="supServElegido"><span id="supServNombre"></span><button type="button" id="btnCambiarServ">Cambiar</button></div>
+      <div class="lista oculto" id="supServLista"></div>
+      <label>Fecha <span class="ob">*</span></label>
+      <div class="turnos" id="supFechas"></div>
+      <label>Turno <span class="ob">*</span></label>
+      <div class="turnos" id="supTurnos"></div>
+      <div class="kpis" id="supKpis"></div>
+    </div>
+    <div class="card oculto" id="supExcCard">
+      <h2>Horas de más para confirmar</h2>
+      <p class="ayuda">Personal tuyo que trabajó más horas de las que le tocaban, sin citación. Elegí cómo se compensan.</p>
+      <div id="supExc"></div>
+      <div id="msgSupExc" class="msg oculto" role="status"></div>
+    </div>
+    <div class="card">
+      <h2 id="supListaTitulo">Personal del turno</h2>
+      <p class="ayuda">Tocá a cada persona para cargar su novedad. Quien fichó con QR ya figura como presente.</p>
+      <div class="personas" id="supPersonas"></div>
+      <div id="msgSupGuardar" class="msg oculto" role="status"></div>
+      <div class="acciones"><button id="btnSupGuardar" class="btn ok" type="button" disabled>Guardar novedades</button></div>
+    </div>
+  </div>
+
+  <!-- ============ MOTIVO DE LA COORDINADORA ============ -->
+  <div id="vMotivo" class="oculto">
+    <div class="card">
+      <h2>Fichada por coordinadora</h2>
+      <p class="ayuda">Estás fichando desde tu celular por:</p>
+      <div class="quien" id="motivoQuien"></div>
+      <label>¿Por qué no ficha desde su celular? <span class="ob">*</span></label>
+      <div class="chips" id="chipsMotivo"></div>
+      <button id="btnConfirmarCoord" class="btn ok" type="button" disabled>Confirmar fichada</button>
+      <button id="btnCancelarCoord" class="btn sec" type="button">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- ============ RESULTADO ============ -->
+  <div id="vResultado" class="oculto">
+    <div class="card">
+      <div id="resBox" class="difBox ok">
+        <div class="val" id="resIco">✔</div>
+        <div class="det">
+          <span class="tipo" id="resTipo"></span>
+          <span class="grande" id="resHora"></span>
+          <span class="nombre" id="resNombre"></span>
+        </div>
+      </div>
+      <div id="resMsgs"></div>
+      <button id="btnListo" class="btn" type="button">Listo</button>
+      <div class="cuenta" id="resCuenta"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var VISTAS = ['vCargando', 'vQrMalo', 'vFichar', 'vMotivo', 'vResultado', 'vSupLogin', 'vSup'];
+  var CLAVE_DEV = 'fichadaQR.deviceId', CLAVE_DATO = 'fichadaQR.dato';
+  var estado = { servicio: '', token: '', desfaseMs: 0, ancla: null, motivos: [], motivoSel: '', ocupado: false, timer: null, enviandoPend: false };
+  var CLAVE_PEND = 'fichadaQR.pendientes';
+  var api = null; // conexión con el tablero (fetch al script)
+
+  function ver(id) { VISTAS.forEach(function (v) { $(v).classList.toggle('oculto', v !== id); }); window.scrollTo(0, 0); }
+
+  // ---------- Almacenamiento seguro (modo incógnito o bloqueado = sin guardar) ----------
+  function leerLS(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function grabarLS(k, v) { try { window.localStorage.setItem(k, v); return window.localStorage.getItem(k) === v; } catch (e) { return false; } }
+
+  // ID del dispositivo: se crea una sola vez y queda en este celular (R4).
+  function idDispositivo() {
+    var id = leerLS(CLAVE_DEV);
+    if (id && /^dev-[A-Za-z0-9-]{8,}$/.test(id)) return id;
+    var u = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() :
+      'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+        var r = (window.crypto ? crypto.getRandomValues(new Uint8Array(1))[0] : Math.random() * 256) % 16 | 0;
+        return (c === 'x' ? r : (r & 3 | 8)).toString(16);
+      });
+    id = 'dev-' + u;
+    return grabarLS(CLAVE_DEV, id) ? id : null;
+  }
+
+  // ---------- Reloj sincronizado con el servidor ----------
+  var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  function tickReloj() {
+    var d = new Date(Date.now() + estado.desfaseMs);
+    // Hora de Buenos Aires (UTC−3) sin depender de la zona del celular
+    var ba = new Date(d.getTime() - 3 * 3600000);
+    var hh = ('0' + ba.getUTCHours()).slice(-2), mm = ('0' + ba.getUTCMinutes()).slice(-2);
+    $('reloj').textContent = hh + ':' + mm;
+    var dia = DIAS[ba.getUTCDay()];
+    $('relojFecha').textContent = dia.charAt(0).toUpperCase() + dia.slice(1) + ' ' + ba.getUTCDate() + ' de ' + MESES[ba.getUTCMonth()];
+  }
+
+  // ---------- Inicio ----------
+  function arrancar(params) {
+    estado.servicio = params.servicio || '';
+    estado.token = params.token || '';
+    api.iniciar(estado.servicio, estado.token, function (r) {
+      if (r.marca) { $('hdrMarca').textContent = r.marca; $('hdrSub').textContent = r.submarca || ''; }
+      if (!r.ok) { ver('vQrMalo'); return; }
+      anclar(r.ahoraMs);
+      estado.motivos = r.motivosCoord || [];
+      $('servNombre').textContent = r.servicio.nombre || r.servicio.codigo;
+      $('servDir').textContent = r.servicio.direccion || '';
+      tickReloj(); setInterval(tickReloj, 1000);
+      limpiarFichar();
+      ver('vFichar');
+      pintarPendientes(); enviarPendientes();
+      window.addEventListener('online', function () { enviarPendientes(); });
+      setInterval(function () { enviarPendientes(); }, 20000);
+    }, function () { ver('vQrMalo'); });
+  }
+
+  // ---------- Fichada sin señal (R32) ----------
+  // Referencia de hora: la del servidor la última vez que hubo señal, más el tiempo transcurrido.
+  function anclar(ms) {
+    if (!ms) return;
+    estado.desfaseMs = ms - Date.now();
+    estado.ancla = { srv: ms, perf: (window.performance && performance.now) ? performance.now() : null };
+  }
+  function pendientes() { try { return JSON.parse(leerLS(CLAVE_PEND) || '[]') || []; } catch (e) { return []; } }
+  function grabarPendientes(l) { return grabarLS(CLAVE_PEND, JSON.stringify(l)); }
+  function horaBA(ms) { var d = new Date(ms - 3 * 3600000); return ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2); }
+  function guardarSinSenal(base) {
+    var msEst = Date.now() + estado.desfaseMs;
+    var msMon = estado.ancla && estado.ancla.perf != null ? estado.ancla.srv + (performance.now() - estado.ancla.perf) : null;
+    var item = { servicio: base.servicio, token: base.token, dato: base.dato, deviceId: base.deviceId, ua: base.ua, motivoCoord: base.motivoCoord || '',
+      sinSenal: { idLocal: 'loc-' + base.deviceId.slice(4, 12) + '-' + msEst.toString(36) + '-' + Math.random().toString(36).slice(2, 7), msEstimado: msEst, msMonotono: msMon } };
+    var l = pendientes(); l.push(item);
+    if (!grabarPendientes(l)) { ver('vFichar'); errorFichar('Sin señal y este navegador no deja guardar datos. La fichada NO se registró.'); return; }
+    if (base.dato) grabarLS(CLAVE_DATO, base.dato);
+    $('resBox').className = 'difBox ambar';
+    $('resIco').textContent = '⏳';
+    $('resTipo').textContent = 'Fichada guardada sin señal';
+    $('resHora').textContent = horaBA(msEst);
+    $('resNombre').textContent = 'Todavía no llegó al sistema';
+    $('resMsgs').innerHTML = '<div class="msg aviso">Se envía sola cuando vuelva la señal. Dejá esta pantalla abierta, o volvé a abrir el QR cuando tengas internet.</div>' +
+      '<div class="msg neutro">Vale la hora en que fichaste (' + horaBA(msEst) + '), aunque llegue más tarde.</div>';
+    ver('vResultado'); cuentaAtras(20); pintarPendientes();
+  }
+  function pintarPendientes(txtExtra) {
+    var n = pendientes().length, box = $('pendBox');
+    var t = n ? '⏳ ' + (n === 1 ? 'Hay 1 fichada guardada sin señal' : 'Hay ' + n + ' fichadas guardadas sin señal') + ': se envía' + (n === 1 ? '' : 'n') + ' sola' + (n === 1 ? '' : 's') + ' cuando vuelva internet.' : '';
+    if (txtExtra) t = txtExtra + (t ? ' ' + t : '');
+    box.textContent = t; box.classList.toggle('oculto', !t);
+    box.className = 'msg ' + (txtExtra && !n && txtExtra.indexOf('✖') < 0 ? 'ok' : 'aviso') + (t ? '' : ' oculto');
+  }
+  // Manda las guardadas de a una, en orden. cb se llama cuando no queda ninguna (o no hay señal).
+  function enviarPendientes(cb) {
+    var l = pendientes();
+    if (!l.length || navigator.onLine === false || estado.enviandoPend) { if (cb) cb(!l.length); return; }
+    estado.enviandoPend = true;
+    var item = l[0];
+    api.fichar(item, function (r) {
+      estado.enviandoPend = false;
+      var resto = pendientes().filter(function (x) { return x.sinSenal.idLocal !== item.sinSenal.idLocal; });
+      grabarPendientes(resto);
+      var hora = horaBA(item.sinSenal.msEstimado), txt;
+      if (r && r.ok) { anclar(r.ahoraMs); txt = '✔ Llegó tu fichada sin señal de las ' + hora + ' (' + (r.tipo === 'SALIDA' ? 'salida' : 'entrada') + ', ' + r.nombre + ').'; }
+      else if (r && r.motivo === 'DUPLICADO') txt = '✔ Tu fichada de las ' + hora + ' ya estaba registrada.';
+      else txt = '✖ La fichada sin señal de las ' + hora + ' no se pudo tomar: ' + ((r && r.mensaje) || 'error') + '';
+      pintarPendientes(txt);
+      if (resto.length) enviarPendientes(cb); else if (cb) cb(true);
+    }, function () { estado.enviandoPend = false; pintarPendientes(); if (cb) cb(false); });
+  }
+
+  function limpiarFichar() {
+    var guardado = leerLS(CLAVE_DATO) || '';
+    $('dato').value = guardado;
+    $('dato').classList.remove('mal');
+    $('msgFichar').classList.add('oculto');
+    $('btnFichar').disabled = !guardado;
+    $('btnFichar').textContent = 'Fichar';
+  }
+
+  $('dato').addEventListener('input', function () {
+    var limpio = this.value.replace(/\D/g, '');
+    if (limpio !== this.value) this.value = limpio;
+    this.classList.remove('mal');
+    $('msgFichar').classList.add('oculto');
+    $('btnFichar').disabled = limpio.length < 3;
+  });
+  $('dato').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !$('btnFichar').disabled) enviar(''); });
+  $('btnFichar').addEventListener('click', function () { enviar(''); });
+
+  function errorFichar(txt) {
+    var m = $('msgFichar'); m.textContent = txt; m.classList.remove('oculto');
+    $('btnFichar').disabled = false; $('btnFichar').textContent = 'Fichar';
+  }
+
+  // ---------- Enviar ----------
+  function enviar(motivoCoord) {
+    if (estado.ocupado) return;
+    var dato = $('dato').value.replace(/\D/g, '');
+    if (dato.length < 3) { $('dato').classList.add('mal'); return; }
+    var dev = idDispositivo();
+    if (!dev) { ver('vFichar'); errorFichar('Este navegador no deja guardar datos (¿modo incógnito?). Abrí el QR con el navegador normal del celular.'); return; }
+    var base = { servicio: estado.servicio, token: estado.token, dato: dato, deviceId: dev, ua: navigator.userAgent, motivoCoord: motivoCoord || '' };
+    if (navigator.onLine === false) { guardarSinSenal(base); return; }
+    estado.ocupado = true;
+    $('btnFichar').disabled = true; $('btnFichar').textContent = 'Registrando…';
+    $('btnConfirmarCoord').disabled = true;
+    // Primero salen las que quedaron guardadas sin señal, para respetar el orden entrada / salida
+    enviarPendientes(function (vacia) {
+      if (!vacia) { estado.ocupado = false; guardarSinSenal(base); return; }
+      api.fichar(base,
+        function (r) { estado.ocupado = false; if (r && r.ok) anclar(r.ahoraMs); procesar(r); },
+        function () { estado.ocupado = false; guardarSinSenal(base); });
+    });
+  }
+
+  function procesar(r) {
+    if (r.pideMotivo) { pedirMotivo(r); return; }
+    if (r.ok) { mostrarOk(r); return; }
+    mostrarError(r);
+  }
+
+  // ---------- Coordinadora ----------
+  function pedirMotivo(r) {
+    estado.motivoSel = '';
+    $('motivoQuien').textContent = r.nombre;
+    var NOM = { OLVIDO_CELULAR: 'Se olvidó el celular', CELULAR_PERDIDO: 'Lo perdió', SIN_BATERIA: 'Sin batería', CELULAR_ROTO: 'Celular roto', OTRO: 'Otro motivo' };
+    var cont = $('chipsMotivo'); cont.innerHTML = '';
+    (r.motivos || estado.motivos).forEach(function (m) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = NOM[m] || m;
+      b.addEventListener('click', function () {
+        estado.motivoSel = m;
+        Array.prototype.forEach.call(cont.children, function (x) { x.classList.toggle('sel', x === b); });
+        $('btnConfirmarCoord').disabled = false;
+      });
+      cont.appendChild(b);
+    });
+    $('btnConfirmarCoord').disabled = true;
+    ver('vMotivo');
+  }
+  $('btnConfirmarCoord').addEventListener('click', function () { if (estado.motivoSel) enviar(estado.motivoSel); });
+  $('btnCancelarCoord').addEventListener('click', function () { limpiarFichar(); $('dato').value = ''; $('btnFichar').disabled = true; ver('vFichar'); });
+
+  // ---------- Resultado ----------
+  var ESTADOS = {
+    A_TIEMPO: { txt: 'A horario', cls: 'ok' },
+    TARDE: { txt: 'Llegada tarde', cls: 'ambar' },
+    SALIDA_ANTICIPADA: { txt: 'Salida antes de hora', cls: 'ambar' },
+    FUERA_DE_TURNO: { txt: 'Fuera de tu horario', cls: 'ambar' }
+  };
+  function mostrarOk(r) {
+    var e = ESTADOS[r.estado] || { txt: '', cls: 'ok' };
+    $('resBox').className = 'difBox ' + (r.porCoordinadora ? 'ok' : e.cls);
+    $('resIco').textContent = '✔';
+    $('resTipo').textContent = (r.tipo === 'SALIDA' ? 'Salida' : 'Entrada') + ' registrada';
+    $('resHora').textContent = r.hora;
+    $('resNombre').textContent = r.nombre;
+    var msgs = '';
+    if (!r.porCoordinadora && e.txt) {
+      var extra = '';
+      if (r.estado === 'TARDE') extra = ' (' + r.dif + ' min)';
+      if (r.estado === 'SALIDA_ANTICIPADA') extra = ' (' + Math.abs(r.dif) + ' min antes)';
+      msgs += '<div class="msg ' + (e.cls === 'ok' ? 'ok' : 'aviso') + '">' + e.txt + extra + (e.cls === 'ok' ? '' : '. RRHH lo va a ver en el reporte.') + '</div>';
+    }
+    if (r.porCoordinadora) msgs += '<div class="msg neutro">Fichada hecha por la coordinadora. Queda registrado el motivo.</div>';
+    if (r.primeraVinculacion) msgs += '<div class="msg aviso">📱 Este celular quedó registrado como el tuyo. Desde ahora fichá siempre con este celular.</div>';
+    $('resMsgs').innerHTML = msgs;
+    if (r.recordarDato) grabarLS(CLAVE_DATO, r.recordarDato);
+    ver('vResultado');
+    cuentaAtras(20);
+  }
+  var TITULOS = {
+    NO_EXISTE: 'No te encontramos', INACTIVO: 'Legajo no habilitado', DISPOSITIVO_NO_COINCIDE: 'Celular no registrado',
+    DISPOSITIVO_DE_OTRO_LEGAJO: 'Celular de otra persona', COORDINADORA_SIN_PERMISO: 'Sin permiso', OTRO_SERVICIO_NO_PERMITIDO: 'Otro servicio',
+    DUPLICADO: 'Ya fichaste', QR_INVALIDO: 'QR no válido', ERROR_SISTEMA: 'No se pudo registrar',
+    SIN_SENAL_VENCIDA: 'Fichada sin señal vencida', FUERA_DE_ORDEN: 'Fichada sin señal fuera de orden', HORA_INVALIDA: 'Hora no válida'
+  };
+  function mostrarError(r) {
+    var dup = r.motivo === 'DUPLICADO';
+    $('resBox').className = 'difBox ' + (dup ? 'ambar' : 'mal');
+    $('resIco').textContent = dup ? '!' : '✖';
+    $('resTipo').textContent = dup ? 'Aviso' : 'Fichada rechazada';
+    $('resHora').textContent = '';
+    $('resNombre').textContent = TITULOS[r.motivo] || 'No se pudo registrar';
+    $('resMsgs').innerHTML = '<div class="msg ' + (dup ? 'aviso' : 'error') + '"></div>' +
+      (dup ? '' : '<div class="msg neutro">El intento quedó registrado para que RRHH lo revise.</div>');
+    $('resMsgs').firstChild.textContent = r.mensaje || '';
+    ver('vResultado');
+    cuentaAtras(30);
+  }
+  function cuentaAtras(seg) {
+    clearInterval(estado.timer);
+    var n = seg;
+    $('resCuenta').textContent = 'Vuelve al inicio en ' + n + ' s';
+    estado.timer = setInterval(function () {
+      n--; $('resCuenta').textContent = 'Vuelve al inicio en ' + n + ' s';
+      if (n <= 0) volver();
+    }, 1000);
+  }
+  function volver() { clearInterval(estado.timer); limpiarFichar(); ver('vFichar'); }
+  $('btnListo').addEventListener('click', volver);
+
+  // ==================== MODO SUPERVISOR / COORDINADORA ====================
+  var sup = { ctx: null, servicio: '', turno: '', fecha: '', personas: [], cambios: {}, abierta: '' };
+  var NOMBRES = { P: 'Presente', A: 'Ausente', AC: 'ART', E: 'Enfermedad', V: 'Vacaciones', LSG: 'Lic. sin goce', LM: 'Lic. maternidad', FALL: 'Fallecimiento', F: 'Franco' };
+  var ESTADO_TXT = { A_TIEMPO: 'a horario', TARDE: 'llegó tarde', FUERA_DE_TURNO: 'fuera de horario' };
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  // La sesión de supervisión = DNI/legajo + código, guardados en este celular hasta tocar "Salir".
+  var CLAVE_SUP = 'fichadaQR.sup';
+  function credSup() { try { return JSON.parse(localStorage.getItem(CLAVE_SUP) || 'null'); } catch (e) { return null; } }
+  function guardarCredSup(c) { try { if (c) localStorage.setItem(CLAVE_SUP, JSON.stringify(c)); else localStorage.removeItem(CLAVE_SUP); } catch (e) {} }
+  function conCred(o) { var c = credSup() || sup.cred || {}; o.dato = c.dato || ''; o.codigo = c.codigo || ''; return o; }
+  function irSupervisor() {
+    clearInterval(estado.timer);
+    $('hdrEtiqueta').textContent = 'Supervisión';
+    var c = credSup();
+    if (!c) { verSupLogin(''); return; }
+    ver('vCargando');
+    api.supReingresar(conCred({}), function (r) { if (r && r.ok) entrarSup(r); else { guardarCredSup(null); verSupLogin(''); } }, function () { verSupLogin(''); });
+  }
+  function habilitarIngreso() {
+    $('btnSupIngresar').disabled = $('supDato').value.length < 3 || $('supCodigo').value.trim().length < 3;
+  }
+  function verSupLogin(err) {
+    $('supDato').value = ''; $('supCodigo').value = ''; $('btnSupIngresar').disabled = true; $('btnSupIngresar').textContent = 'Ingresar';
+    var m = $('msgSup'); m.textContent = err || ''; m.classList.toggle('oculto', !err);
+    $('usuarioBox').classList.add('oculto'); $('hdrEtiqueta').classList.remove('oculto');
+    ver('vSupLogin');
+  }
+  $('btnIrSup').addEventListener('click', irSupervisor);
+  $('supDato').addEventListener('input', function () {
+    var l = this.value.replace(/[^0-9A-Za-z]/g, '').toUpperCase(); if (l !== this.value) this.value = l;
+    habilitarIngreso(); $('msgSup').classList.add('oculto');
+  });
+  $('supCodigo').addEventListener('input', function () { habilitarIngreso(); $('msgSup').classList.add('oculto'); });
+  $('supDato').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('supCodigo').focus(); });
+  $('supCodigo').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !$('btnSupIngresar').disabled) $('btnSupIngresar').click(); });
+  $('btnSupIngresar').addEventListener('click', function () {
+    var b = this; b.disabled = true; b.textContent = 'Ingresando…';
+    var c = { dato: $('supDato').value, codigo: $('supCodigo').value.trim() };
+    api.supIngresar({ dato: c.dato, codigo: c.codigo, deviceId: idDispositivo(), ua: navigator.userAgent }, function (r) {
+      if (r && r.ok) { sup.cred = c; guardarCredSup(c); entrarSup(r); } else verSupLogin((r && r.mensaje) || 'No se pudo ingresar.');
+    }, function () { verSupLogin('No hubo respuesta del sistema. Probá de nuevo.'); });
+  });
+  $('btnSalir').addEventListener('click', function () { sup.ctx = null; sup.cred = null; guardarCredSup(null); verSupLogin(''); });
+
+  function entrarSup(ctx) {
+    sup.ctx = ctx;
+    if (ctx.nombresNovedad) NOMBRES = ctx.nombresNovedad;
+    $('hdrSup').textContent = ctx.nombre; $('usuarioBox').classList.remove('oculto'); $('hdrEtiqueta').classList.add('oculto');
+    $('supRolTxt').textContent = (ctx.rol === 'SUPERVISOR' ? 'Supervisor/a' : 'Coordinadora') + ': ' + ctx.nombre + '. Ves solo el personal a tu cargo.';
+    if (!ctx.servicios.length) {
+      $('supPersonas').innerHTML = '<div class="vacia">No tenés personal asignado. Avisá a RRHH.</div>';
+      ver('vSup'); return;
+    }
+    pintarExcedentes();
+    var s0 = ctx.servicios[0];
+    sup.servicio = s0.codigo; sup.turno = s0.turnoActual || 'TODOS'; sup.fecha = ctx.fechas[0].ymd;
+    pintarFiltros(); ver('vSup'); cargarPersonal();
+  }
+  // ---------- Horas de más (R17) ----------
+  var DEC_TXT = { HORAS_EXTRA: 'Horas extra', FRANCO_A_DEVOLVER: 'Franco a devolver', NO_CORRESPONDE: 'No corresponde' };
+  function fmtHoras(h) { var m = Math.round(h * 60); return Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + ('0' + m % 60).slice(-2) + ' min' : ''); }
+  function pintarExcedentes() {
+    var l = (sup.ctx && sup.ctx.excedentes) || [];
+    $('supExcCard').classList.toggle('oculto', !l.length && $('msgSupExc').classList.contains('oculto'));
+    $('supExc').innerHTML = l.length ? l.map(function (x) {
+      return '<div class="exc" data-id="' + esc(x.idDia) + '"><div class="q"><div><b>' + esc(x.nombre) + '</b><br><span>' + esc(x.etiqueta) + ' · ' + esc(x.servicio) +
+        (x.trabajadas ? ' · trabajó ' + fmtHoras(x.trabajadas) : '') + '</span></div><div class="h">+' + fmtHoras(x.horas) + '</div></div>' +
+        '<div class="ops">' + Object.keys(DEC_TXT).map(function (d) { return '<button type="button" data-dec="' + d + '">' + DEC_TXT[d] + '</button>'; }).join('') + '</div></div>';
+    }).join('') : '<div class="vacia">No quedan horas de más por confirmar.</div>';
+  }
+  $('supExc').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-dec]'); if (!b) return;
+    var box = b.closest('.exc'), id = box.getAttribute('data-id'), dec = b.getAttribute('data-dec');
+    var m = $('msgSupExc');
+    if (navigator.onLine === false) { m.className = 'msg error'; m.textContent = 'Sin señal: no se guardó. Probá cuando tengas internet.'; return; }
+    Array.prototype.forEach.call(box.querySelectorAll('button'), function (x) { x.disabled = true; });
+    b.textContent = 'Guardando…';
+    api.supExcedente(conCred({ idDia: id, decision: dec }), function (r) {
+      if (r && r.sesionVencida) { guardarCredSup(null); verSupLogin('Tu sesión venció o cambió tu código. Volvé a ingresar.'); return; }
+      if (r && r.excedentes) sup.ctx.excedentes = r.excedentes;
+      m.className = 'msg ' + (r && r.ok ? 'ok' : 'error');
+      m.textContent = r && r.ok ? '✔ Guardado: ' + DEC_TXT[dec] + '.' : ((r && r.mensaje) || 'No se pudo guardar.');
+      pintarExcedentes();
+    }, function () { m.className = 'msg error'; m.textContent = 'No hubo respuesta del sistema. No se guardó.'; pintarExcedentes(); });
+  });
+
+  function servActual() { return sup.ctx.servicios.filter(function (s) { return s.codigo === sup.servicio; })[0]; }
+
+  function pintarFiltros() {
+    var s = servActual();
+    $('supServNombre').innerHTML = esc(s.nombre) + (s.direccion ? '<small>' + esc(s.direccion) + '</small>' : '');
+    $('btnCambiarServ').classList.toggle('oculto', sup.ctx.servicios.length < 2);
+    $('supServLista').innerHTML = sup.ctx.servicios.map(function (x) {
+      return '<button type="button" data-s="' + esc(x.codigo) + '">' + esc(x.nombre) + ' <small>· ' + x.personas + ' personas</small></button>';
+    }).join('');
+    $('supFechas').innerHTML = sup.ctx.fechas.map(function (f) {
+      return '<button type="button" data-f="' + f.ymd + '" class="' + (f.ymd === sup.fecha ? 'sel' : '') + '">' + esc(f.etiqueta) + '<small>' + f.ymd.slice(8, 10) + '/' + f.ymd.slice(5, 7) + '</small></button>';
+    }).join('');
+    var NOMF = { 'MAÑANA': 'Mañana', INTERMEDIO: 'Intermedio', TARDE: 'Tarde', NOCHE: 'Noche', SADOFE: 'SADOFE' };
+    $('supTurnos').innerHTML = s.turnos.map(function (t) {
+      return '<button type="button" data-t="' + esc(t.codigo) + '" class="' + (t.codigo === sup.turno ? 'sel' : '') + '">' + esc(NOMF[t.franja] || t.franja) + '<small>' + esc(t.horario) + '</small></button>';
+    }).join('') + '<button type="button" data-t="TODOS" class="' + (sup.turno === 'TODOS' ? 'sel' : '') + '">Todos<small>los turnos</small></button>';
+  }
+  function hayCambios() { return Object.keys(sup.cambios).length > 0; }
+  function cambiarFiltro(fn) {
+    if (hayCambios() && !sup.confirmarDescarte) {
+      sup.confirmarDescarte = true;
+      mostrarMsgSup('aviso', 'Tenés novedades sin guardar. Guardalas o volvé a tocar para descartarlas.');
+      setTimeout(function () { sup.confirmarDescarte = false; }, 5000);
+      return;
+    }
+    sup.confirmarDescarte = false; sup.cambios = {}; fn(); pintarFiltros(); cargarPersonal();
+  }
+  $('btnCambiarServ').addEventListener('click', function () { $('supServLista').classList.toggle('oculto'); });
+  $('supServLista').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    $('supServLista').classList.add('oculto');
+    cambiarFiltro(function () { sup.servicio = b.getAttribute('data-s'); var s = servActual(); sup.turno = s.turnoActual || 'TODOS'; });
+  });
+  $('supFechas').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) cambiarFiltro(function () { sup.fecha = b.getAttribute('data-f'); }); });
+  $('supTurnos').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) cambiarFiltro(function () { sup.turno = b.getAttribute('data-t'); }); });
+
+  function cargarPersonal() {
+    $('supPersonas').innerHTML = '<div class="cargando" style="padding:24px 0"><div class="spinner"></div>Cargando personal…</div>';
+    $('supKpis').innerHTML = ''; $('msgSupGuardar').classList.add('oculto'); actualizarBoton();
+    var pedido = conCred({ servicio: sup.servicio, turno: sup.turno, fecha: sup.fecha });
+    api.supPersonal(pedido, function (r) {
+      if (r && r.sesionVencida) { guardarCredSup(null); verSupLogin('Tu sesión venció o cambió tu código. Volvé a ingresar.'); return; }
+      if (!r || !r.ok) { $('supPersonas').innerHTML = '<div class="msg error">' + esc((r && r.mensaje) || 'No se pudo cargar el personal.') + '</div>'; return; }
+      sup.personas = r.personas; sup.abierta = ''; pintarPersonas();
+    }, function () { $('supPersonas').innerHTML = '<div class="msg error">Sin conexión. Probá de nuevo.</div>'; });
+  }
+
+  function novedadDe(p) { return sup.cambios[p.legajo] && sup.cambios[p.legajo].novedad != null ? sup.cambios[p.legajo].novedad : p.novedad; }
+  function obsDe(p) { return sup.cambios[p.legajo] && sup.cambios[p.legajo].obs != null ? sup.cambios[p.legajo].obs : p.obs; }
+
+  function pintarPersonas() {
+    var t = servActual().turnos.filter(function (x) { return x.codigo === sup.turno; })[0];
+    $('supListaTitulo').textContent = t ? 'Personal del turno ' + t.horario : 'Personal de todos los turnos';
+    if (!sup.personas.length) { $('supPersonas').innerHTML = '<div class="vacia">No hay personal tuyo en este servicio y turno.</div>'; pintarKpis(); return; }
+    $('supPersonas').innerHTML = sup.personas.map(function (p) {
+      var nov = novedadDe(p), cls = !nov ? 'vacio' : (nov === 'P' || nov === 'A' ? nov : 'otra');
+      var linea2 = esc(p.horario) + (p.etiqueta ? ' · ' + esc(p.etiqueta) : '');
+      var linea3 = p.ficho ? '<span class="' + (p.estadoEntrada === 'TARDE' ? 'tarde' : 'qr') + '">✔ Fichó ' + esc(p.entrada) + (p.salida ? ' a ' + esc(p.salida) : '') + (ESTADO_TXT[p.estadoEntrada] ? ' · ' + ESTADO_TXT[p.estadoEntrada] : '') + '</span>'
+        : (p.novedad && p.cargadoPor ? '<span>Cargó ' + esc(p.cargadoPor) + '</span>' : '<span>Sin fichada</span>');
+      if (p.horasMas > 0) linea3 += ' <span class="masTag">+' + fmtHoras(p.horasMas) + (p.decisionMas === 'PENDIENTE_SUPERVISOR' ? ' por confirmar' : (DEC_TXT[p.decisionMas] ? ' · ' + DEC_TXT[p.decisionMas] : '')) + '</span>';
+      var abierta = sup.abierta === p.legajo;
+      var det = '';
+      if (abierta) {
+        det = '<div class="det">' + (p.ficho ? '<div class="msg ok" style="margin-top:0">Fichó con QR: queda como Presente.</div>' :
+          '<div class="chips">' + sup.ctx.novedades.map(function (c) {
+            return '<button type="button" data-nov="' + esc(c) + '" class="' + (nov === c ? 'sel' : '') + '"><b>' + esc(c) + '</b>' + esc((sup.ctx.nombresNovedad || {})[c] || NOMBRES[c] || '') + '</button>';
+          }).join('') + '</div>') +
+          '<label for="obs-' + esc(p.legajo) + '">Observación (opcional)</label><input type="text" id="obs-' + esc(p.legajo) + '" data-obs="1" maxlength="300" value="' + esc(obsDe(p)) + '" placeholder="Ej.: avisó por WhatsApp"></div>';
+      }
+      return '<div class="persona' + (sup.cambios[p.legajo] ? ' cambiada' : '') + '" data-leg="' + esc(p.legajo) + '">' +
+        '<button type="button" class="cab" aria-expanded="' + abierta + '"><div class="info"><b>' + esc(p.nombre) + '</b><span>' + linea2 + '</span><span>' + linea3 + '</span></div>' +
+        '<div class="cod ' + cls + '">' + (nov || '—') + '</div></button>' + det + '</div>';
+    }).join('');
+    pintarKpis();
+  }
+  function pintarKpis() {
+    var tot = sup.personas.length, fich = 0, carg = 0;
+    sup.personas.forEach(function (p) { if (p.ficho) fich++; if (novedadDe(p)) carg++; });
+    var falta = tot - carg;
+    $('supKpis').innerHTML = '<div class="kpi"><b>' + tot + '</b><span>Personal</span></div><div class="kpi"><b>' + fich + '</b><span>Ficharon</span></div>' +
+      '<div class="kpi"><b>' + carg + '</b><span>Cargados</span></div><div class="kpi' + (falta ? ' alerta' : '') + '"><b>' + falta + '</b><span>Sin cargar</span></div>';
+    actualizarBoton();
+  }
+  function actualizarBoton() {
+    var n = Object.keys(sup.cambios).length;
+    $('btnSupGuardar').disabled = n === 0;
+    $('btnSupGuardar').textContent = n ? 'Guardar novedades (' + n + ')' : 'Guardar novedades';
+  }
+  function marcarCambio(leg, campo, valor) {
+    var p = sup.personas.filter(function (x) { return x.legajo === leg; })[0]; if (!p) return;
+    var c = sup.cambios[leg] || {};
+    c[campo] = valor;
+    var igual = (c.novedad == null || c.novedad === p.novedad) && (c.obs == null || c.obs === p.obs);
+    if (igual) delete sup.cambios[leg]; else sup.cambios[leg] = c;
+  }
+  $('supPersonas').addEventListener('click', function (e) {
+    var card = e.target.closest('.persona'); if (!card) return;
+    var leg = card.getAttribute('data-leg');
+    var chip = e.target.closest('[data-nov]');
+    if (chip) {
+      marcarCambio(leg, 'novedad', chip.getAttribute('data-nov'));
+      var i = sup.personas.map(function (x) { return x.legajo; }).indexOf(leg);
+      var sig = sup.personas.slice(i + 1).filter(function (x) { return !x.ficho && !novedadDe(x); })[0];
+      sup.abierta = sig ? sig.legajo : '';   // pasa sola a la próxima persona sin cargar
+      pintarPersonas();
+      return;
+    }
+    if (e.target.closest('.cab')) { sup.abierta = sup.abierta === leg ? '' : leg; pintarPersonas(); }
+  });
+  $('supPersonas').addEventListener('input', function (e) {
+    if (!e.target.getAttribute('data-obs')) return;
+    var leg = e.target.closest('.persona').getAttribute('data-leg');
+    marcarCambio(leg, 'obs', e.target.value);
+    e.target.closest('.persona').classList.toggle('cambiada', !!sup.cambios[leg]);
+    actualizarBoton();
+  });
+  function mostrarMsgSup(cls, txt) { var m = $('msgSupGuardar'); m.className = 'msg ' + cls; m.textContent = txt; }
+  $('btnSupGuardar').addEventListener('click', function () {
+    var items = Object.keys(sup.cambios).map(function (leg) { var c = sup.cambios[leg]; return { legajo: leg, novedad: c.novedad || '', obs: c.obs != null ? c.obs : '' }; });
+    if (!items.length) return;
+    if (navigator.onLine === false) { mostrarMsgSup('error', 'Sin señal: las novedades NO se guardaron. Probá cuando tengas internet.'); return; }
+    var b = this; b.disabled = true; b.textContent = 'Guardando…';
+    api.supGuardar(conCred({ servicio: sup.servicio, turno: sup.turno, fecha: sup.fecha, items: items }), function (r) {
+      if (r && r.sesionVencida) { guardarCredSup(null); verSupLogin('Tu sesión venció o cambió tu código. Las novedades NO se guardaron: volvé a ingresar.'); return; }
+      if (!r || !r.ok) { mostrarMsgSup('error', (r && r.mensaje) || 'No se pudieron guardar.'); actualizarBoton(); return; }
+      sup.cambios = {}; sup.personas = r.personas || sup.personas; sup.abierta = ''; pintarPersonas();
+      var txt = '✔ Novedades guardadas (' + r.guardadas + ').';
+      if (r.soloObs && r.soloObs.length) txt += ' ' + r.soloObs.join(', ') + ' ya fichó con QR: queda como presente.';
+      mostrarMsgSup(r.soloObs && r.soloObs.length ? 'aviso' : 'ok', txt);
+    }, function () { mostrarMsgSup('error', 'No hubo respuesta del sistema. Las novedades NO se guardaron.'); actualizarBoton(); });
+  });
+
+  // ---------- Conexión con Apps Script ----------
+  // La pantalla vive en GitHub Pages y le habla al script por fetch (sin cuentas de Google de por medio).
+  function apiFetch() {
+    var URL_API = (window.FICHADA_CONFIG || {}).API_URL;
+    function llamar(fn, args, ok, mal) {
+      mal = mal || function () {};
+      var ctl = window.AbortController ? new AbortController() : null;
+      var t = setTimeout(function () { if (ctl) ctl.abort(); }, 25000);
+      fetch(URL_API, { method: 'POST', redirect: 'follow', signal: ctl ? ctl.signal : undefined,
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function (j) { clearTimeout(t); if (j && j.__error) mal(new Error(j.__error)); else ok(j); })
+        .catch(function (e) { clearTimeout(t); mal(e); });
+    }
+    return {
+      iniciar: function (s, t, ok, mal) { llamar('iniciar', [s, t], ok, mal); },
+      fichar: function (req, ok, mal) { llamar('fichar', [req], ok, mal); },
+      supIngresar: function (req, ok, mal) { llamar('supIngresar', [req], ok, mal); },
+      supReingresar: function (req, ok, mal) { llamar('supReingresar', [req], ok, mal); },
+      supPersonal: function (req, ok, mal) { llamar('supPersonal', [req], ok, mal); },
+      supGuardar: function (req, ok, mal) { llamar('supGuardar', [req], ok, mal); },
+      supExcedente: function (req, ok, mal) { llamar('supExcedente', [req], ok, mal); }
+    };
+  }
+
+  // Con QR (servicio + token) abre la fichada; sin QR, o con ?modo=supervisor, abre el ingreso del supervisor.
+  function rutear(params) {
+    if (params.servicio && params.modo !== 'supervisor') arrancar(params);
+    else { $('btnIrSup').classList.add('oculto'); irSupervisor(); }
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    api = apiFetch();
+    var p = {}; new URLSearchParams(location.search).forEach(function (v, k) { p[k] = v; });
+    rutear(p);
+    if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
+  });
+})();
+</script>
+
+
+</body>
+</html>

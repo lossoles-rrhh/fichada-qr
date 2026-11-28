@@ -1,0 +1,10 @@
+{
+  "name": "Fichada QR · Los Soles",
+  "short_name": "Fichada",
+  "start_url": "./?modo=supervisor",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#dfe9f7",
+  "theme_color": "#1f4e79",
+  "icons": [{ "src": "icono.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
