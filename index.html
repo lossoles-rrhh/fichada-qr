@@ -8,6 +8,9 @@
 <title>Fichada QR</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icono.svg">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fichada">
 <script src="config.js"></script>
 <style>
   /* ============================================================
@@ -180,6 +183,48 @@
 .exc .ops button{flex:1 1 30%;min-height:40px;border-radius:10px;border:1px solid #cfd8e3;background:#fff;font:inherit;font-size:13px;cursor:pointer}
 .exc .ops button:disabled{opacity:.5}
 .masTag{color:#b45309;font-weight:600}
+
+/* ---------- Instalar (igual que Presentismo Los Soles) ---------- */
+.instalar{margin-left:auto;flex:0 0 auto;min-height:36px;padding:0 12px;border:0;border-radius:20px;background:var(--fondo);color:var(--azul2);font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:var(--sombra-chica)}
+.aviso-app{max-width:560px;margin:8px auto 0;width:calc(100% - 2 * var(--pad));display:flex;align-items:flex-start;gap:10px;background:var(--clay);border-radius:22px;padding:12px 14px;box-shadow:var(--sombra);font-size:14px}
+.aviso-app p{margin:0;flex:1}
+.aviso-app button{background:none;border:0;font-size:22px;line-height:1;color:var(--suave);cursor:pointer;padding:0 2px}
+.aviso-app.wa{background:#fff0cf}.aviso-app.wa p{color:#7a4a00;font-weight:600}
+/* ---------- Inicio: dos ingresos ---------- */
+.ingresos{display:grid;gap:var(--pad)}
+.ingreso{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:0;cursor:pointer;background:var(--clay);border-radius:var(--radio);padding:20px 18px;box-shadow:var(--sombra);color:var(--texto);min-height:110px}
+.ingreso:active{transform:scale(.99)}
+.ingreso .ic{flex:0 0 auto;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;background:var(--fondo);box-shadow:var(--sombra-chica)}
+.ingreso b{display:block;font-size:21px;font-weight:900;color:var(--azul)}
+.ingreso span{display:block;font-size:14px;color:var(--suave);margin-top:2px}
+.ingreso.op .ic{background:#f2a900}
+.ingreso .fl{margin-left:auto;font-size:26px;color:var(--azul2);font-weight:900}
+.bienv{text-align:center;margin:4px 0 14px}
+.bienv h1{margin:0;font-size:22px;font-weight:900;color:var(--azul)}
+.bienv p{margin:4px 0 0;color:var(--suave);font-size:14px}
+.volverIni{display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;padding:8px 14px;border:0;border-radius:20px;background:var(--clay);color:var(--azul2);font-weight:800;font-size:14px;cursor:pointer;box-shadow:var(--sombra-chica);min-height:40px}
+/* ---------- Escáner ---------- */
+.camara{position:relative;margin-top:12px;border-radius:22px;overflow:hidden;background:#0d1b2a;aspect-ratio:1/1;max-height:60vh}
+.camara video{width:100%;height:100%;object-fit:cover;display:block}
+.camara .marco{position:absolute;inset:16%;border:4px solid #f2a900;border-radius:22px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+/* ---------- PC / tablet (≥ 900 px) ---------- */
+@media (min-width:900px){
+  :root{--pad:18px}
+  .marca{max-width:1040px}
+  .aviso-app{max-width:1040px}
+  .wrap.ancho{max-width:1040px}
+  .ingresos{grid-template-columns:1fr 1fr}
+  .ingreso{min-height:170px;flex-direction:column;justify-content:center;text-align:center}
+  .ingreso .fl{display:none;margin:0}
+  .ingreso .ic{width:84px;height:84px;font-size:42px}
+  #vSup:not(.oculto){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;align-items:start}
+  #vSup>.card:first-child{position:sticky;top:84px}
+  #vSup>.card{margin-bottom:0}
+  #vSup>#supExcCard{grid-column:1}
+  #vSup>.card:last-child{grid-column:2;grid-row:1 / span 3}
+  .acciones{position:static;margin:16px 0 0;padding:0;background:none}
+  .logo .txt b{font-size:15px}
+}
 </style>
 </head>
 <body>
@@ -193,10 +238,14 @@
       </svg>
       <div class="txt"><b id="hdrMarca">Los Soles Internacional S.A.</b><span id="hdrSub">Limpieza Integral y Mantenimiento</span></div>
     </div>
+    <button id="btnInstalar" class="instalar oculto" type="button">📲 Instalar</button>
     <span class="etiqueta" id="hdrEtiqueta">Fichada</span>
     <div class="usuario oculto" id="usuarioBox"><b id="hdrSup"></b><button id="btnSalir" class="salir" type="button">Salir</button></div>
   </div>
 </header>
+<div id="avisoIos" class="aviso-app oculto" role="note"><p>📲 <b>Instalá la app en tu iPhone:</b> tocá <b>Compartir</b> (el cuadrado con la flecha ↑) y elegí <b>“Agregar a inicio”</b>.</p><button id="btnCerrarIos" type="button" aria-label="Cerrar aviso">×</button></div>
+<div id="avisoWa" class="aviso-app wa oculto" role="note"><p id="avisoWaTxt"></p><button id="btnCerrarWa" type="button" aria-label="Cerrar aviso">×</button></div>
+<div id="avisoInstalar" class="aviso-app oculto" role="note"><p id="avisoInstalarTxt"></p><button id="btnCerrarInstalar" type="button" aria-label="Cerrar aviso">×</button></div>
 
 <div id="demoBar" class="demo oculto" style="margin-top:8px">
   <b>Vista previa · datos de prueba (no escribe en ninguna planilla)</b>
@@ -217,6 +266,30 @@
 <div class="wrap">
 
   <div id="vCargando" class="cargando"><div class="spinner"></div>Cargando…</div>
+
+  <!-- ============ INICIO: DOS INGRESOS ============ -->
+  <div id="vInicio" class="oculto">
+    <div class="bienv"><h1>Fichada · Los Soles</h1><p>Elegí cómo querés ingresar</p></div>
+    <div class="ingresos">
+      <button class="ingreso op" id="btnIngOperario" type="button"><span class="ic" aria-hidden="true">👷</span><span><b>Operario</b><span>Fichar tu entrada o salida con el QR del servicio</span></span><span class="fl" aria-hidden="true">›</span></button>
+      <button class="ingreso" id="btnIngSup" type="button"><span class="ic" aria-hidden="true">📋</span><span><b>Supervisión</b><span>Supervisores y coordinadoras: novedades del personal y horas de más</span></span><span class="fl" aria-hidden="true">›</span></button>
+    </div>
+    <p class="pie">Instalá la app con el botón 📲 Instalar de arriba, así la tenés siempre a mano y abre aunque no haya señal.</p>
+  </div>
+
+  <!-- ============ OPERARIO: ESCANEAR EL QR ============ -->
+  <div id="vOperario" class="oculto">
+    <button class="volverIni" type="button" data-inicio>‹ Inicio</button>
+    <div class="card">
+      <h2>Escaneá el QR del servicio</h2>
+      <p class="ayuda">Está pegado en la entrada del servicio. Apuntá la cámara al QR y se abre la pantalla para fichar.</p>
+      <div class="camara oculto" id="camBox"><video id="camVideo" playsinline muted></video><div class="marco"></div></div>
+      <button id="btnEscanear" class="btn" type="button">📷 Escanear QR</button>
+      <button id="btnCamStop" class="btn sec oculto" type="button">Cancelar</button>
+      <div id="msgCam" class="msg aviso oculto" role="status"></div>
+    </div>
+    <p class="pie">Fichá siempre desde esta app o siempre con el mismo navegador: el sistema reconoce tu celular por el navegador.</p>
+  </div>
 
   <!-- ============ QR NO VÁLIDO ============ -->
   <div id="vQrMalo" class="oculto">
@@ -252,10 +325,12 @@
     </div>
     <p class="pie">La hora que vale es la del sistema, no la de tu celular. Sin señal, la fichada queda guardada y se envía sola cuando vuelve internet.</p>
     <button id="btnIrSup" class="link" type="button">Soy supervisor o coordinadora</button>
+    <button class="link" type="button" data-inicio>Ir al inicio</button>
   </div>
 
   <!-- ============ SUPERVISOR · INGRESO ============ -->
   <div id="vSupLogin" class="oculto">
+    <button class="volverIni" type="button" data-inicio>‹ Inicio</button>
     <div class="card">
       <h2>Ingreso de supervisión</h2>
       <p class="ayuda">Para supervisores y coordinadoras. Entrás con tu DNI o legajo y tu código de supervisión (te lo da RRHH).</p>
@@ -333,13 +408,13 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var VISTAS = ['vCargando', 'vQrMalo', 'vFichar', 'vMotivo', 'vResultado', 'vSupLogin', 'vSup'];
+  var VISTAS = ['vInicio', 'vOperario', 'vCargando', 'vQrMalo', 'vFichar', 'vMotivo', 'vResultado', 'vSupLogin', 'vSup'];
   var CLAVE_DEV = 'fichadaQR.deviceId', CLAVE_DATO = 'fichadaQR.dato';
   var estado = { servicio: '', token: '', desfaseMs: 0, ancla: null, motivos: [], motivoSel: '', ocupado: false, timer: null, enviandoPend: false };
   var CLAVE_PEND = 'fichadaQR.pendientes';
   var api = null; // conexión con el tablero (fetch al script)
 
-  function ver(id) { VISTAS.forEach(function (v) { $(v).classList.toggle('oculto', v !== id); }); window.scrollTo(0, 0); }
+  function ver(id) { VISTAS.forEach(function (v) { $(v).classList.toggle('oculto', v !== id); }); document.querySelector('.wrap').classList.toggle('ancho', id === 'vInicio' || id === 'vSup'); window.scrollTo(0, 0); }
 
   // ---------- Almacenamiento seguro (modo incógnito o bloqueado = sin guardar) ----------
   function leerLS(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
@@ -822,14 +897,122 @@
   // Con QR (servicio + token) abre la fichada; sin QR, o con ?modo=supervisor, abre el ingreso del supervisor.
   function rutear(params) {
     if (params.servicio && params.modo !== 'supervisor') arrancar(params);
-    else { $('btnIrSup').classList.add('oculto'); irSupervisor(); }
+    else if (params.modo === 'supervisor') irSupervisor();
+    else if (params.modo === 'operario') irOperario();
+    else irInicio();
   }
+  function irInicio() {
+    clearInterval(estado.timer); pararCamara();
+    $('hdrEtiqueta').textContent = 'Fichada'; $('hdrEtiqueta').classList.remove('oculto'); $('usuarioBox').classList.add('oculto');
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    ver('vInicio');
+  }
+  function irOperario() { clearInterval(estado.timer); $('hdrEtiqueta').textContent = 'Operario'; $('msgCam').classList.add('oculto'); ver('vOperario'); }
+  document.querySelectorAll('[data-inicio]').forEach(function (b) { b.addEventListener('click', irInicio); });
+  $('btnIngOperario').addEventListener('click', irOperario);
+  $('btnIngSup').addEventListener('click', irSupervisor);
+
+  // ---------- Escáner de QR dentro de la app (misma app = mismo celular para el sistema) ----------
+  var cam = { stream: null, raf: 0, det: null, canvas: null };
+  function msgCam(t) { $('msgCam').innerHTML = t; $('msgCam').classList.toggle('oculto', !t); }
+  function pararCamara() {
+    cancelAnimationFrame(cam.raf); cam.raf = 0;
+    if (cam.stream) cam.stream.getTracks().forEach(function (t) { t.stop(); });
+    cam.stream = null; $('camBox').classList.add('oculto'); $('btnCamStop').classList.add('oculto'); $('btnEscanear').classList.remove('oculto');
+  }
+  function cargarJsQR() {
+    return new Promise(function (ok, mal) {
+      if (window.jsQR) return ok();
+      var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
+      sc.onload = ok; sc.onerror = mal; document.head.appendChild(sc);
+    });
+  }
+  function leyoQR(txt) {
+    var u; try { u = new URL(txt, location.href); } catch (e) { u = null; }
+    var s = u && u.searchParams.get('servicio'), t = u && u.searchParams.get('token');
+    if (!s || !t) { msgCam('Ese código no es un QR de fichada de Los Soles. Probá de nuevo.'); return false; }
+    pararCamara();
+    try { history.replaceState(null, '', location.pathname + '?servicio=' + encodeURIComponent(s) + '&token=' + encodeURIComponent(t)); } catch (e) {}
+    ver('vCargando'); arrancar({ servicio: s, token: t });
+    return true;
+  }
+  function cuadro() {
+    var v = $('camVideo');
+    if (!cam.stream) return;
+    if (v.readyState >= 2) {
+      if (cam.det) {
+        cam.det.detect(v).then(function (r) { if (r && r.length && leyoQR(r[0].rawValue)) return; cam.raf = requestAnimationFrame(cuadro); })
+          .catch(function () { cam.raf = requestAnimationFrame(cuadro); });
+        return;
+      }
+      if (window.jsQR) {
+        var w = v.videoWidth, h = v.videoHeight, k = Math.min(1, 640 / Math.max(w, h));
+        cam.canvas = cam.canvas || document.createElement('canvas');
+        cam.canvas.width = Math.round(w * k); cam.canvas.height = Math.round(h * k);
+        var cx = cam.canvas.getContext('2d', { willReadFrequently: true }); cx.drawImage(v, 0, 0, cam.canvas.width, cam.canvas.height);
+        var img = cx.getImageData(0, 0, cam.canvas.width, cam.canvas.height);
+        var q = window.jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+        if (q && q.data && leyoQR(q.data)) return;
+      }
+    }
+    cam.raf = requestAnimationFrame(cuadro);
+  }
+  $('btnEscanear').addEventListener('click', function () {
+    msgCam('');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msgCam('Este navegador no deja usar la cámara. Escaneá el QR con la cámara del celular.'); return; }
+    var prep = ('BarcodeDetector' in window) ? Promise.resolve().then(function () { cam.det = new window.BarcodeDetector({ formats: ['qr_code'] }); }).catch(function () { cam.det = null; return cargarJsQR(); }) : cargarJsQR();
+    prep.then(function () { return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); })
+      .then(function (st) {
+        cam.stream = st; var v = $('camVideo'); v.srcObject = st; v.play();
+        $('camBox').classList.remove('oculto'); $('btnCamStop').classList.remove('oculto'); $('btnEscanear').classList.add('oculto');
+        cam.raf = requestAnimationFrame(cuadro);
+      })
+      .catch(function (e) {
+        pararCamara();
+        msgCam(e && e.name === 'NotAllowedError' ? 'No diste permiso para usar la cámara. Tocá el candado de la barra de direcciones y permití la cámara.' : 'No se pudo abrir la cámara (¿sin señal la primera vez?). Escaneá el QR con la cámara del celular.');
+      });
+  });
+  $('btnCamStop').addEventListener('click', pararCamara);
   document.addEventListener('DOMContentLoaded', function () {
     api = apiFetch();
     var p = {}; new URLSearchParams(location.search).forEach(function (v, k) { p[k] = v; });
     rutear(p);
     if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
+    instalable();
   });
+
+  // ---------- App instalable (mismo criterio que Presentismo Los Soles) ----------
+  function instalable() {
+    var pedido = null;
+    var instalada = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    if (instalada) return;
+    var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    function deApp() { return /\bwv\b/i.test(ua) || /FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|GSA\//i.test(ua) || (ios && /AppleWebKit/.test(ua) && !/Safari/.test(ua)); }
+    function txtApp() {
+      return ios ? '⚠️ <b>Estás dentro de WhatsApp u otra app.</b> Desde acá no se puede instalar. Tocá <b>Compartir</b> o los <b>tres puntitos</b> y elegí <b>“Abrir en Safari”</b>. Después tocá <b>📲 Instalar</b>.'
+        : '⚠️ <b>Estás dentro de WhatsApp u otra app.</b> Desde acá no se puede instalar. Tocá los <b>tres puntitos ⋮</b> y elegí <b>“Abrir en el navegador”</b> (o “Abrir en Chrome”). Después tocá <b>📲 Instalar</b>.';
+    }
+    function txtManual() {
+      if (deApp()) return txtApp();
+      if (ios) return '📲 <b>Instalá la app en tu iPhone:</b> tocá <b>Compartir</b> (el cuadrado con la flecha ↑, abajo en el medio) y elegí <b>“Agregar a inicio”</b>.';
+      if (/Android/i.test(ua)) return '📲 <b>Instalá la app en tu celular:</b> tocá los <b>tres puntitos ⋮</b> arriba a la derecha y elegí <b>“Instalar aplicación”</b> o <b>“Agregar a pantalla principal”</b>.';
+      return '📲 <b>Instalá la app:</b> en la barra de direcciones tocá el ícono de instalar (una pantalla con una flecha ↓), o abrí el menú <b>⋮</b> y elegí <b>“Instalar”</b>.';
+    }
+    $('btnInstalar').classList.remove('oculto');
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); pedido = e; $('btnInstalar').classList.remove('oculto'); });
+    window.addEventListener('appinstalled', function () { $('btnInstalar').classList.add('oculto'); $('avisoInstalar').classList.add('oculto'); });
+    $('btnInstalar').addEventListener('click', function () {
+      if (pedido) { pedido.prompt(); pedido.userChoice.then(function () { pedido = null; }); return; }
+      $('avisoIos').classList.add('oculto'); $('avisoInstalarTxt').innerHTML = txtManual(); $('avisoInstalar').classList.remove('oculto');
+    });
+    $('btnCerrarInstalar').addEventListener('click', function () { $('avisoInstalar').classList.add('oculto'); });
+    if (deApp()) { $('avisoWaTxt').innerHTML = txtApp(); $('avisoWa').classList.remove('oculto'); }
+    $('btnCerrarWa').addEventListener('click', function () { $('avisoWa').classList.add('oculto'); });
+    var safari = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|GSA/i.test(ua), CL = 'fichadaQR.avisoIos', hace = Infinity;
+    try { var t = Number(localStorage.getItem(CL) || 0); if (t) hace = Date.now() - t; } catch (e) {}
+    if (ios && safari && hace > 30 * 86400000) $('avisoIos').classList.remove('oculto');
+    $('btnCerrarIos').addEventListener('click', function () { $('avisoIos').classList.add('oculto'); try { localStorage.setItem(CL, String(Date.now())); } catch (e) {} });
+  }
 })();
 </script>
 
